@@ -2,6 +2,14 @@
 
 任何人都能用 **Google** 或 **LINE** 帳號登入，填寫名片資料後，產生一張可以在 LINE 轉傳的 **Flex Message 電子名片**。資料存在 Firebase 雲端，換手機也找得回來。
 
+## 製作規範（依 Notion「APP 製作規範」）
+
+| 規範 | 這個網站的做法 |
+|---|---|
+| 名稱前綴 KM | 網站名稱「KM 電子名片」 |
+| GitHub Actions 建置、發佈 Releases、程式內更新 | push main 自動測試＋部署；`v*` 標籤發佈 Release；網頁開著時偵測到新版會顯示「有新版本，點這裡更新」 |
+| 設定頁分區塊＋總覽 | `/account` 分為：一般、隱私、資料、更新、關於（第 5 階段） |
+
 ## 開發進度
 
 | 階段 | 內容 | 狀態 |
@@ -141,18 +149,24 @@ Emulator 用的是 `demo-line-card` 這個假專案，不會碰到正式資料�
    npx firebase use --add      # 選你的專案，別名打 default
    ```
 
-### A-2. 部署網站（Mac）
+### A-2. 自動部署（GitHub Actions）
 
-```bash
-# 第一次：在專案資料夾建立 .env（正式設定，VITE_USE_EMULATOR=false）
-npx firebase login            # 會開瀏覽器，用建立 Firebase 專案的 Google 帳號登入
-npm install
-npm run deploy:web            # build + 部署 Hosting、Firestore 規則、Storage 規則
+```
+push 到 main ──▶ 測試（lint、build、Security Rules）──▶ 部署到 https://km-line-card.web.app
+push 標籤 v* ──▶ 同上 ＋ 建立 GitHub Release（附網站檔案 zip）
 ```
 
-完成後網址：**https://km-line-card.web.app**
+一次性設定（只用瀏覽器）：
 
-> Cloud Functions 會在第 4 階段（LINE 登入）才開始部署，指令是 `npm run deploy`。
+1. Firebase 主控台 → Hosting → 開始使用（一路按下一步，不用跑指令）。
+2. [Google Cloud → IAM → 服務帳戶](https://console.cloud.google.com/iam-admin/serviceaccounts?project=km-line-card) → 建立 `github-deployer`，角色：
+   **Firebase 管理員**（Firebase Admin）、**服務帳戶使用者**（Service Account User）、**服務使用情形消費者**（Service Usage Consumer）。
+3. 該服務帳戶 → 金鑰 → 新增金鑰 → JSON → 下載。
+4. GitHub repo → Settings → Secrets and variables → Actions → New repository secret：
+   名稱 `FIREBASE_SERVICE_ACCOUNT`，內容貼上整個 JSON。之後**刪掉電腦裡下載的 JSON 檔**。
+5. GitHub → Actions → 「部署到 Firebase」→ Run workflow。
+
+> 想在自己電腦手動部署也可以：建立 `.env`（`VITE_USE_EMULATOR=false`）→ `npx firebase login` → `npm run deploy:web`。
 
 ### B. LINE Developers
 

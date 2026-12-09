@@ -1,0 +1,119 @@
+# ─────────────────────────────────────────────────────────────
+# 自動測試 → 自動部署到 Firebase → （打 v* 標籤時）發佈 GitHub Release
+#
+#   push 到 main      ：測試 + 部署到 https://km-line-card.web.app
+#   push 標籤 v1.2.3  ：測試 + 部署 + 建立 Release（附上網站檔案 zip）
+#   手動執行          ：Actions 分頁 → 部署到 Firebase → Run workflow
+#
+# 需要的 Secret：FIREBASE_SERVICE_ACCOUNT（部署專用服務帳戶的 JSON 金鑰）
+# ─────────────────────────────────────────────────────────────
+name: 部署到 Firebase
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write # 建立 Release 用
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Firebase 網頁設定：這些值本來就會出現在公開網頁裡，不是機密
+  VITE_FIREBASE_API_KEY: AIzaSyDNXDYT1pYZ8ttNGDBjPlOq7lzx7re3Emo
+  VITE_FIREBASE_AUTH_DOMAIN: km-line-card.firebaseapp.com
+  VITE_FIREBASE_PROJECT_ID: km-line-card
+  VITE_FIREBASE_STORAGE_BUCKET: km-line-card.firebasestorage.app
+  VITE_FIREBASE_MESSAGING_SENDER_ID: '964703977570'
+  VITE_FIREBASE_APP_ID: '1:964703977570:web:fd209c1984e296fabad13b'
+  VITE_FUNCTIONS_REGION: asia-east1
+  VITE_LIFF_ID: ${{ vars.LIFF_ID }}
+  VITE_USE_EMULATOR: 'false'
+
+jobs:
+  test:
+    name: 測試
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4 # Firebase Emulator 需要 Java
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm --prefix functions ci
+      - name: 程式檢查
+        run: npm run lint
+      - name: 型別檢查 + build
+        run: npm run build
+      - name: Security Rules 測試（Emulator）
+        run: npm run test:rules
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  deploy:
+    name: 部署
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: 檢查部署金鑰
+        if: env.HAS_KEY != 'true'
+        run: |
+          echo "::warning title=還沒設定部署金鑰::請在 GitHub → Settings → Secrets and variables → Actions 新增 FIREBASE_SERVICE_ACCOUNT，這次先跳過部署。"
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: env.HAS_KEY == 'true'
+      - uses: actions/download-artifact@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          name: dist
+          path: dist
+      - uses: google-github-actions/auth@v2
+        if: env.HAS_KEY == 'true'
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: 部署 Hosting + Firestore／Storage 規則
+        if: env.HAS_KEY == 'true'
+        run: npx firebase deploy --only hosting,firestore,storage --project km-line-card --non-interactive
+      - name: 完成
+        if: env.HAS_KEY == 'true'
+        run: echo "::notice title=部署完成::https://km-line-card.web.app"
+
+  release:
+    name: 發佈 Release
+    needs: deploy
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: 打包網站檔案
+        run: cd dist && zip -r ../km-line-card-${{ github.ref_name }}.zip .
+      - name: 建立 Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" "km-line-card-${{ github.ref_name }}.zip" \
+            --repo "${{ github.repository }}" \
+            --title "KM 電子名片 ${{ github.ref_name }}" \
+            --generate-notes

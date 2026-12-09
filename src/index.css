@@ -190,3 +190,12 @@ input:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--line-g
   .editor-preview { position: sticky; top: 5rem; }
   .action-bar { margin: 0; border-radius: var(--radius); border: 1px solid var(--line); }
 }
+
+/* 程式內更新提示 */
+.update-banner {
+  display: block; width: calc(100% - 2rem); margin: .75rem 1rem 0; padding: .7rem 1rem;
+  border: 0; border-radius: 10px; background: var(--ink); color: #fff;
+  font: inherit; font-weight: 700; cursor: pointer; text-align: center;
+}
+.footer { display: flex; flex-direction: column; align-items: center; gap: .25rem; }
+.version { font-size: .75rem; opacity: .7; }

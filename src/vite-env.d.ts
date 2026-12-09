@@ -15,3 +15,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** 版本號（package.json 的 version） */
+declare const __APP_VERSION__: string
+/** 這次 build 的代號（commit 前 7 碼） */
+declare const __BUILD_ID__: string

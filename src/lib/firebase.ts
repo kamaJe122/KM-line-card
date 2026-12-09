@@ -23,7 +23,8 @@ const firebaseConfig = useEmulator
       appId: 'demo-app-id',
     }
   : {
-      apiKey: env.VITE_FIREBASE_API_KEY,
+      // 缺設定時給佔位值：讓網站照常顯示，並由 checkConfig() 秀出中文提示（而不是白畫面）
+      apiKey: env.VITE_FIREBASE_API_KEY || 'missing-api-key',
       authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
       projectId: env.VITE_FIREBASE_PROJECT_ID,
       storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,

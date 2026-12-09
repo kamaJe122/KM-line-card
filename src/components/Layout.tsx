@@ -1,11 +1,13 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { checkConfig, useEmulator } from '../lib/firebase'
+import { APP_VERSION, BUILD_ID, useUpdateAvailable } from '../lib/version'
 
 // 共用版面：頂部導覽列 + 設定警示 + 內容 + 頁尾
 export default function Layout() {
   const problems = checkConfig()
   const { user, signOut } = useAuth()
+  const update = useUpdateAvailable()
 
   return (
     <div className="shell">
@@ -25,6 +27,11 @@ export default function Layout() {
         </nav>
       </header>
 
+      {update && (
+        <button className="update-banner" onClick={() => location.reload()}>
+          🎉 有新版本 v{update.version}，點這裡更新
+        </button>
+      )}
       {useEmulator && <div className="notice notice-info">目前連線到本機 Firebase Emulator（測試資料）</div>}
       {problems.length > 0 && (
         <div className="notice notice-warn" role="alert">
@@ -39,6 +46,7 @@ export default function Layout() {
 
       <footer className="footer">
         <Link to="/privacy">隱私權政策</Link>
+        <span className="version">v{APP_VERSION}（{BUILD_ID}）</span>
       </footer>
     </div>
   )
