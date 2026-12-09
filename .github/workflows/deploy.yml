@@ -1,9 +1,10 @@
 # ─────────────────────────────────────────────────────────────
 # 自動測試 → 自動部署到 Firebase → （打 v* 標籤時）發佈 GitHub Release
 #
-#   push 到 main      ：測試 + 部署到 https://km-line-card.web.app
-#   push 標籤 v1.2.3  ：測試 + 部署 + 建立 Release（附上網站檔案 zip）
-#   手動執行          ：Actions 分頁 → 部署到 Firebase → Run workflow
+#   push 到 main ：測試 → 部署到 https://km-line-card.web.app
+#                  → 如果 package.json 的版本號還沒有 Release，自動建立（附網站檔案 zip）
+#                    （所以每個階段只要升版號，就會自動發佈新版本）
+#   手動執行     ：Actions 分頁 → 部署到 Firebase → Run workflow
 #
 # 需要的 Secret：FIREBASE_SERVICE_ACCOUNT（部署專用服務帳戶的 JSON 金鑰）
 # ─────────────────────────────────────────────────────────────
@@ -12,7 +13,6 @@ name: 部署到 Firebase
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -100,20 +100,35 @@ jobs:
   release:
     name: 發佈 Release
     needs: deploy
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v4
+      - name: 檢查這個版本是否已發佈
+        id: ver
+        run: |
+          V="v$(node -p "require('./package.json').version")"
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "$V" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$V 已經發佈過，這次只部署、不建立 Release"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.ver.outputs.exists == 'false'
         with:
           name: dist
           path: dist
-      - name: 打包網站檔案
-        run: cd dist && zip -r ../km-line-card-${{ github.ref_name }}.zip .
       - name: 建立 Release
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.ver.outputs.exists == 'false'
         run: |
-          gh release create "${{ github.ref_name }}" "km-line-card-${{ github.ref_name }}.zip" \
+          T="${{ steps.ver.outputs.tag }}"
+          (cd dist && zip -qr "../km-line-card-$T.zip" .)
+          gh release create "$T" "km-line-card-$T.zip" \
             --repo "${{ github.repository }}" \
-            --title "KM 電子名片 ${{ github.ref_name }}" \
+            --target "${{ github.sha }}" \
+            --title "KM 電子名片 $T" \
             --generate-notes

@@ -7,7 +7,7 @@
 | 規範 | 這個網站的做法 |
 |---|---|
 | 名稱前綴 KM | 網站名稱「KM 電子名片」 |
-| GitHub Actions 建置、發佈 Releases、程式內更新 | push main 自動測試＋部署；`v*` 標籤發佈 Release；網頁開著時偵測到新版會顯示「有新版本，點這裡更新」 |
+| GitHub Actions 建置、發佈 Releases、程式內更新 | push main 自動測試＋部署；升版號自動發佈 Release；網頁開著時偵測到新版會顯示「有新版本，點這裡更新」 |
 | 設定頁分區塊＋總覽 | `/account` 分為：一般、隱私、資料、更新、關於（第 5 階段） |
 
 ## 開發進度
@@ -153,7 +153,7 @@ Emulator 用的是 `demo-line-card` 這個假專案，不會碰到正式資料�
 
 ```
 push 到 main ──▶ 測試（lint、build、Security Rules）──▶ 部署到 https://km-line-card.web.app
-push 標籤 v* ──▶ 同上 ＋ 建立 GitHub Release（附網站檔案 zip）
+                └▶ package.json 版本號是新的 → 自動建立 GitHub Release（附網站檔案 zip）
 ```
 
 一次性設定（只用瀏覽器）：
