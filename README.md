@@ -8,7 +8,7 @@
 |---|---|
 | 名稱前綴 KM | 網站名稱「KM 電子名片」 |
 | GitHub Actions 建置、發佈 Releases、程式內更新 | push main 自動測試＋部署；升版號自動發佈 Release；網頁開著時偵測到新版會顯示「有新版本，點這裡更新」 |
-| 設定頁分區塊＋總覽 | `/account` 分為：一般、隱私、資料、更新、關於（第 5 階段） |
+| 設定頁分區塊＋總覽 | `/account`：總覽 → 一般、隱私、資料、更新、關於 |
 
 ## 開發進度
 
@@ -16,10 +16,10 @@
 |---|---|---|
 | 1 | 專案骨架、Firebase 設定、Security Rules 與測試 | ✅ 完成 |
 | 2 | Google 登入 + 名片編輯 + Firestore 存取 | ✅ 完成 |
-| 3 | 公開名片頁 + Flex Message 預覽 | ⏳ |
-| 4 | LIFF 整合 + LINE 登入（Cloud Function）+ shareTargetPicker | ⏳ |
-| 5 | 帳號合併、刪除資料、隱私權頁 | ⏳ |
-| 6 | 部署到 Firebase Hosting | ⏳ |
+| 3 | 公開名片頁 + Flex Message 預覽 | ✅ 完成 |
+| 4 | LIFF 整合 + LINE 登入（Cloud Function）+ shareTargetPicker | ✅ 程式完成（待設定 LINE Developers） |
+| 5 | 帳號合併、刪除資料、隱私權頁 | ✅ 完成（隱私權頁聯絡方式待填） |
+| 6 | 部署到 Firebase Hosting | ✅ GitHub Actions 自動部署 |
 
 ---
 
@@ -118,8 +118,8 @@ npm run emulators              # Emulator 管理介面：http://localhost:4000
 # 終端機 2：啟動網站
 npm run dev                    # http://localhost:5173
 
-# 跑 Security Rules 測試（會自動開關 Emulator）
-npm run test:rules
+# 全部測試（Security Rules、Cloud Functions、Flex Message；會自動開關 Emulator）
+npm test
 ```
 
 > 💡 Emulator 模式下，瀏覽器 console 可以用 `__emulatorGoogleSignIn('id', '姓名', 'a@b.com')` 直接登入假 Google 帳號（自動化測試用；正式環境不會有這個函式）。
@@ -182,19 +182,34 @@ push 到 main ──▶ 測試（lint、build、Security Rules）──▶ 部�
    - **Share target picker：打開（On）**
    - 建好後記下 **LIFF ID**
 
-### C. 填寫設定
+### C. 填寫設定（GitHub，不用改程式）
 
-1. `.env`（前端，**不要 commit**；範本是 `.env.example`）：
-   - `VITE_LIFF_ID` = LIFF ID
-2. `functions/.env`（後端，**不要 commit**；第 4 階段會附範本）：
-   - `LINE_CHANNEL_ID` = LINE Login 頻道的 Channel ID
+GitHub repo → **Settings → Secrets and variables → Actions → Variables 分頁 → New repository variable**：
+
+| Name | Value |
+|---|---|
+| `LIFF_ID` | LIFF ID（例如 `2001234567-AbCdEfGh`） |
+| `LINE_CHANNEL_ID` | LINE Login 頻道的 Channel ID（例如 `2001234567`） |
+
+新增後到 Actions → 「部署到 Firebase」→ Run workflow，重新部署一次。
+本機開發則寫在 `.env`（`VITE_LIFF_ID`）與 `functions/.env`（`LINE_CHANNEL_ID`），範本見 `.env.example`、`functions/.env.example`。
+
+### C-2. Cloud Functions 需要的權限（Google Cloud 主控台）
+
+1. [IAM](https://console.cloud.google.com/iam-admin/iam?project=km-line-card) → `github-deployer` 那一列按 ✏️ → 加入角色：
+   **Cloud Functions 管理員**、**Cloud Run 管理員**、**Artifact Registry 管理員**、**Cloud Build 編輯者**、**服務使用情形管理員**。
+2. 同一頁找 `…-compute@developer.gserviceaccount.com`（Compute Engine 預設服務帳戶）→ ✏️ → 加入角色
+   **服務帳戶憑證建立者**（Service Account Token Creator）。
+   ↳ LINE 登入要靠它簽發 Firebase Custom Token，少了會出現「伺服器發生錯誤」。
+3. 開啟 [IAM Service Account Credentials API](https://console.cloud.google.com/apis/library/iamcredentials.googleapis.com?project=km-line-card)。
 
 ### D. 上線前
 
 1. LINE Developers → LINE Login 頻道 → 頂端狀態從 **Developing** 改成 **Published**
    （Developing 狀態下只有頻道管理員和測試人員能登入）。
 2. Firebase 主控台 → Authentication → 設定 → **授權網域** → 加入正式網址（例如 `km-line-card.web.app`、自訂網域）。
-3. 填好隱私權政策中的聯絡方式。
+3. 填好隱私權政策中的營運者名稱與聯絡方式（`src/pages/PrivacyPage.tsx` 最上面的 `OPERATOR`、`CONTACT`）。
+4. LIFF App 的 Endpoint URL 填 `https://km-line-card.web.app/`。
 
 ---
 
@@ -205,10 +220,12 @@ km-line-card/
 ├─ src/
 │  ├─ components/      共用元件（Layout 等）
 │  ├─ pages/           各頁面（/、/edit、/account、/privacy）
-│  ├─ lib/             firebase、登入、名片存取、驗證、草稿、圖片壓縮、錯誤中文化
+│  ├─ lib/             firebase、登入、LIFF、Flex、vCard、帳號、驗證、草稿、圖片、更新檢查
 │  └─ types/card.ts    名片資料型別
-├─ functions/          Cloud Functions（TypeScript）
-├─ tests/              Security Rules 測試（Emulator）
+├─ functions/          Cloud Functions：lineLogin、linkLine、unlinkLine、syncProviders、deleteMyData
+├─ tests/              Security Rules、Flex Message 測試
+├─ functions/test/     帳號合併、刪除資料測試（Emulator）
+├─ .github/workflows/  自動測試、部署、發佈 Release
 ├─ firestore.rules
 ├─ storage.rules
 ├─ firebase.json       Hosting / Emulator 設定

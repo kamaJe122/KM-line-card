@@ -43,7 +43,7 @@ service cloud.firestore {
         || (data[key] is string && data[key].matches('^http://(localhost|127[.]0[.]0[.]1):9199/.+'));
     }
 
-    // 自訂按鈕：最多 3 個，每個都要有 label 與 https 連結
+    // 自訂按鈕：最多 3 個，每個都要有 label 與 https／tel 連結
     function validButtons(data) {
       return !('buttons' in data)
         || (data.buttons is list
@@ -58,7 +58,7 @@ service cloud.firestore {
         && b.keys().hasOnly(['label', 'url'])
         && b.label is string && b.label.size() >= 1 && b.label.size() <= 20
         && b.url is string && b.url.size() <= 1000
-        && b.url.matches('^(https://|tel:|mailto:).+');
+        && b.url.matches('^(https://|tel:).+'); // LINE 按鈕只支援 https、tel
     }
 
     // 名片內容驗證（白名單欄位 + 型別 + 長度）

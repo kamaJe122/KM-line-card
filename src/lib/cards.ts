@@ -49,6 +49,14 @@ export async function getCard(cardId: string): Promise<StoredCard | null> {
   return { id: snap.id, content: pickContent(snap.data() as CardDoc) }
 }
 
+/** 公開讀取一張名片（含 ownerUid，用來判斷是不是本人） */
+export async function getCardWithOwner(cardId: string): Promise<(StoredCard & { ownerUid: string }) | null> {
+  const snap = await getDoc(doc(db, 'cards', cardId))
+  if (!snap.exists()) return null
+  const data = snap.data() as CardDoc
+  return { id: snap.id, content: pickContent(data), ownerUid: data.ownerUid }
+}
+
 /**
  * 儲存名片：沒有 cardId 就新建（產生 8 碼短碼），有就更新
  * content 必須先經過 normalizeCard + validateCard

@@ -124,6 +124,12 @@ describe('cards：名片', () => {
     await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mR'), { ...validCard(ALICE), buttons: [b, b, b, b] }))
   })
 
+  it('按鈕連結只能是 https 或 tel（LINE 不支援 mailto）', async () => {
+    const db = env.authenticatedContext(ALICE).firestore()
+    await assertSucceeds(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), buttons: [{ label: '打給我', url: 'tel:0912345678' }] }))
+    await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mR'), { ...validCard(ALICE), buttons: [{ label: '寫信', url: 'mailto:a@b.com' }] }))
+  })
+
   it('姓名必填', async () => {
     const db = env.authenticatedContext(ALICE).firestore()
     await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), name: '' }))

@@ -3,7 +3,6 @@
 // ─────────────────────────────────────────────────────────────
 import type { CardButton, CardContent } from '../types/card'
 import { MAX_BUTTONS } from '../types/card'
-import { useEmulator } from './firebase'
 
 export const LIMITS = {
   name: 40,
@@ -33,7 +32,7 @@ export function normalizeUrl(raw: string): string {
 export function isAllowedImageUrl(url: string): boolean {
   if (!url) return true
   if (url.startsWith('https://')) return true
-  return useEmulator && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)
+  return import.meta.env.VITE_USE_EMULATOR === 'true' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)
 }
 
 /** 儲存前整理：去頭尾空白、補網址前綴、去掉空白按鈕 */
@@ -82,7 +81,8 @@ export function validateCard(c: CardContent): CardErrors {
     if (!b.label) e[key] = `第 ${i + 1} 個按鈕要填文字`
     else if (b.label.length > LIMITS.buttonLabel) e[key] = `按鈕文字最多 ${LIMITS.buttonLabel} 個字`
     else if (!b.url) e[key] = `第 ${i + 1} 個按鈕要填連結`
-    else if (!/^(https:\/\/|tel:|mailto:).+/.test(b.url)) e[key] = `第 ${i + 1} 個按鈕的連結要是 https:// 開頭（或電話、Email）`
+    else if (b.url.startsWith('mailto:')) e[key] = `第 ${i + 1} 個按鈕：LINE 的按鈕不支援 Email 連結，請改填網址或電話`
+    else if (!/^(https:\/\/|tel:).+/.test(b.url)) e[key] = `第 ${i + 1} 個按鈕的連結要是 https:// 開頭（或電話號碼）`
     else if (b.url.length > LIMITS.url) e[key] = '連結太長了'
   })
   return e

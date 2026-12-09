@@ -29,7 +29,19 @@ const MESSAGES: Record<string, string> = {
   'storage/quota-exceeded': '儲存空間已滿，請聯絡網站管理員。',
   'storage/retry-limit-exceeded': '上傳逾時，請確認網路後再試一次。',
   'storage/unknown': '上傳時發生未知錯誤，請再試一次。',
+  // 帳號綁定
+  'auth/credential-already-in-use': '這個 Google 帳號已經是另一個帳號了。請先用 Google 登入，從那邊綁定 LINE；或先刪除其中一個帳號的資料。',
+  'auth/provider-already-linked': '已經綁定過 Google 了。',
+  'auth/requires-recent-login': '為了安全，請先登出再重新登入，然後再試一次。',
+  'auth/invalid-custom-token': 'LINE 登入憑證無效，請再試一次。',
+  // Cloud Functions
+  'functions/not-found': '伺服器功能還沒部署完成，請稍後再試。',
+  'functions/unavailable': '暫時連不上伺服器，請確認網路後再試一次。',
+  'functions/deadline-exceeded': '伺服器回應太慢，請再試一次。',
 }
+
+/** 字串裡有沒有中文（Cloud Function 回傳的錯誤訊息本身就是中文） */
+const hasChinese = (s: string) => /[\u4e00-\u9fff]/.test(s)
 
 /** 把任何錯誤轉成中文訊息；fallback 是給這個動作用的預設說明 */
 export function toChineseError(err: unknown, fallback = '發生未預期的錯誤，請再試一次。'): string {
@@ -40,6 +52,9 @@ export function toChineseError(err: unknown, fallback = '發生未預期的錯�
       // Firestore 的 code 可能是 "firestore/permission-denied" 或 "permission-denied"
       const key = code.replace(/^firestore\//, '')
       if (MESSAGES[key]) return MESSAGES[key]
+      // Cloud Function 丟出的 HttpsError：訊息已經是中文，直接顯示
+      const msg = (err as { message?: unknown }).message
+      if (code.startsWith('functions/') && typeof msg === 'string' && hasChinese(msg)) return msg
     }
     // 我們自己丟出的錯誤（已經是中文）
     if (err instanceof UserFacingError) return err.message

@@ -1,4 +1,5 @@
-import { Route, Routes, useSearchParams } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { cardIdFromLocation } from './lib/liff'
 import Layout from './components/Layout'
 import AccountPage from './pages/AccountPage'
 import CardViewPage from './pages/CardViewPage'
@@ -10,8 +11,8 @@ import PrivacyPage from './pages/PrivacyPage'
 // 首頁：網址帶 ?card=xxxx 時顯示公開名片，否則顯示介紹頁
 // （LIFF 分享連結是 https://liff.line.me/{LIFF_ID}?card={cardId}，會打開網站根目錄）
 function RootRoute() {
-  const [params] = useSearchParams()
-  const cardId = params.get('card')
+  const { search } = useLocation()
+  const cardId = cardIdFromLocation(search)
   return cardId ? <CardViewPage cardId={cardId} /> : <HomePage />
 }
 

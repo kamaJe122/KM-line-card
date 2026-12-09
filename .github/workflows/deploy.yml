@@ -7,6 +7,9 @@
 #   手動執行     ：Actions 分頁 → 部署到 Firebase → Run workflow
 #
 # 需要的 Secret：FIREBASE_SERVICE_ACCOUNT（部署專用服務帳戶的 JSON 金鑰）
+# 需要的 Variables（Settings → Secrets and variables → Actions → Variables）：
+#   LIFF_ID          LIFF App 的 ID（前端用）
+#   LINE_CHANNEL_ID  LINE Login 頻道的 Channel ID（Cloud Functions 驗證 LINE 登入用）
 # ─────────────────────────────────────────────────────────────
 name: 部署到 Firebase
 
@@ -54,8 +57,8 @@ jobs:
         run: npm run lint
       - name: 型別檢查 + build
         run: npm run build
-      - name: Security Rules 測試（Emulator）
-        run: npm run test:rules
+      - name: 測試：Security Rules、Cloud Functions、Flex Message（Emulator）
+        run: npm test
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -93,6 +96,15 @@ jobs:
       - name: 部署 Hosting + Firestore／Storage 規則
         if: env.HAS_KEY == 'true'
         run: npx firebase deploy --only hosting,firestore,storage --project km-line-card --non-interactive
+      - name: 部署 Cloud Functions（LINE 登入、帳號綁定、刪除資料）
+        if: env.HAS_KEY == 'true'
+        run: |
+          npm --prefix functions ci
+          echo "LINE_CHANNEL_ID=${{ vars.LINE_CHANNEL_ID }}" > functions/.env
+          npx firebase deploy --only functions --project km-line-card --non-interactive --force
+      - name: 提醒：LINE 尚未設定
+        if: env.HAS_KEY == 'true' && (vars.LINE_CHANNEL_ID == '' || vars.LIFF_ID == '')
+        run: echo "::warning title=LINE 尚未設定::請在 GitHub Variables 新增 LIFF_ID 與 LINE_CHANNEL_ID，LINE 登入與轉傳才能使用。"
       - name: 完成
         if: env.HAS_KEY == 'true'
         run: echo "::notice title=部署完成::https://km-line-card.web.app"

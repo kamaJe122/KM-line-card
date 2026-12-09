@@ -230,7 +230,7 @@ function Editor({ user }: { user: User }) {
             <div className="button-row" key={i}>
               <div className="button-row-inputs">
                 <input aria-label={`按鈕 ${i + 1} 文字`} placeholder="按鈕文字" value={b.label} maxLength={LIMITS.buttonLabel} onChange={(e) => setButton(i, 'label', e.target.value)} />
-                <input aria-label={`按鈕 ${i + 1} 連結`} placeholder="https://…、電話或 Email" value={b.url} inputMode="url" onChange={(e) => setButton(i, 'url', e.target.value)} />
+                <input aria-label={`按鈕 ${i + 1} 連結`} placeholder="https://… 或電話號碼" value={b.url} inputMode="url" onChange={(e) => setButton(i, 'url', e.target.value)} />
               </div>
               <button type="button" className="btn btn-small btn-ghost" onClick={() => removeButton(i)} aria-label={`刪除按鈕 ${i + 1}`}>刪除</button>
               {errors[`button${i}`] && <span className="field-error">{errors[`button${i}`]}</span>}
