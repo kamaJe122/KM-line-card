@@ -10,17 +10,26 @@ import { connectStorageEmulator, getStorage } from 'firebase/storage'
 
 const env = import.meta.env
 
-export const useEmulator = env.VITE_USE_EMULATOR === 'true'
+// 直接寫 import.meta.env.…，build 時才會被換成常數，正式版能把 Emulator 程式碼整段移除
+export const useEmulator = import.meta.env.VITE_USE_EMULATOR === 'true'
 
-// Emulator 模式下就算沒填正式設定也能跑（用 demo- 開頭的專案 ID）
-const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY || 'demo-api-key',
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || 'demo-line-card.firebaseapp.com',
-  projectId: env.VITE_FIREBASE_PROJECT_ID || 'demo-line-card',
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || 'demo-line-card.appspot.com',
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: env.VITE_FIREBASE_APP_ID || 'demo-app-id',
-}
+// Emulator 模式：一律用 demo- 開頭的假專案（就算 .env 填了正式設定，也不會碰到正式資料）
+const firebaseConfig = useEmulator
+  ? {
+      apiKey: 'demo-api-key',
+      authDomain: 'demo-line-card.firebaseapp.com',
+      projectId: 'demo-line-card',
+      storageBucket: 'demo-line-card.appspot.com',
+      appId: 'demo-app-id',
+    }
+  : {
+      apiKey: env.VITE_FIREBASE_API_KEY,
+      authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+      projectId: env.VITE_FIREBASE_PROJECT_ID,
+      storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      appId: env.VITE_FIREBASE_APP_ID,
+    }
 
 export const app = initializeApp(firebaseConfig)
 export const auth = getAuth(app)
@@ -48,6 +57,6 @@ export function checkConfig(): string[] {
     if (!env.VITE_FIREBASE_API_KEY) problems.push('尚未設定 VITE_FIREBASE_API_KEY（Firebase 網頁 API 金鑰）')
     if (!env.VITE_FIREBASE_PROJECT_ID) problems.push('尚未設定 VITE_FIREBASE_PROJECT_ID（Firebase 專案 ID）')
   }
-  if (!env.VITE_LIFF_ID) problems.push('尚未設定 VITE_LIFF_ID（LINE 功能會無法使用）')
+  if (import.meta.env.DEV && !env.VITE_LIFF_ID) problems.push('尚未設定 VITE_LIFF_ID（LINE 功能會無法使用）')
   return problems
 }

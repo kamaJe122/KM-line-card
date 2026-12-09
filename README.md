@@ -141,6 +141,19 @@ Emulator 用的是 `demo-line-card` 這個假專案，不會碰到正式資料�
    npx firebase use --add      # 選你的專案，別名打 default
    ```
 
+### A-2. 部署網站（Mac）
+
+```bash
+# 第一次：在專案資料夾建立 .env（正式設定，VITE_USE_EMULATOR=false）
+npx firebase login            # 會開瀏覽器，用建立 Firebase 專案的 Google 帳號登入
+npm install
+npm run deploy:web            # build + 部署 Hosting、Firestore 規則、Storage 規則
+```
+
+完成後網址：**https://km-line-card.web.app**
+
+> Cloud Functions 會在第 4 階段（LINE 登入）才開始部署，指令是 `npm run deploy`。
+
 ### B. LINE Developers
 
 1. 登入 [LINE Developers](https://developers.line.biz/console/) → **Create a new provider**（例如你的名字或公司）。

@@ -8,9 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "emulators": "npm --prefix functions run build && firebase emulators:start --import=./emulator-data --export-on-exit",
-    "test:rules": "firebase emulators:exec --only firestore,storage \"vitest run tests\"",
-    "deploy": "npm run build && firebase deploy"
+    "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-line-card --import=./emulator-data --export-on-exit",
+    "test:rules": "firebase emulators:exec --project demo-line-card --only firestore,storage \"vitest run tests\"",
+    "deploy": "npm run build && firebase deploy",
+    "deploy:web": "npm run build && firebase deploy --only hosting,firestore,storage"
   },
   "dependencies": {
     "@line/liff": "^2.32.1",
