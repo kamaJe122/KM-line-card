@@ -10,7 +10,9 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     match /cards/{uid}/{fileName} {
-      allow read: if true;
+      // 讀單一檔案：公開；列出整個資料夾：只限本人（儲存後清理舊圖用）
+      allow get: if true;
+      allow list: if request.auth != null && request.auth.uid == uid;
 
       allow create, update: if request.auth != null
         && request.auth.uid == uid

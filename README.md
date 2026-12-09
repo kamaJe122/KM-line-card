@@ -7,7 +7,7 @@
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | 1 | 專案骨架、Firebase 設定、Security Rules 與測試 | ✅ 完成 |
-| 2 | Google 登入 + 名片編輯 + Firestore 存取 | ⏳ |
+| 2 | Google 登入 + 名片編輯 + Firestore 存取 | ✅ 完成 |
 | 3 | 公開名片頁 + Flex Message 預覽 | ⏳ |
 | 4 | LIFF 整合 + LINE 登入（Cloud Function）+ shareTargetPicker | ⏳ |
 | 5 | 帳號合併、刪除資料、隱私權頁 | ⏳ |
@@ -39,7 +39,7 @@ flowchart LR
     B -->|Google 登入| A
     L -->|liff.getIDToken| CF
     CF -->|驗證 ID token| LINEAPI
-    CF -->|createCustomToken 'line:'+sub| A
+    CF -->|查 accounts 對應表<br/>createCustomToken 隨機 uid| A
     H -->|讀寫名片| F
     H -->|上傳圖片| S
     CF -->|寫 accounts 對應表| F
@@ -60,13 +60,16 @@ sequenceDiagram
     W->>CF: HTTPS 傳 ID token（不傳 userId！）
     CF->>LINE: POST /oauth2/v2.1/verify（id_token + client_id）
     LINE-->>CF: { sub: "Uxxxx", name, picture }
-    CF->>FA: createCustomToken("line:" + sub)
+    CF->>CF: 查 accounts/line:{sub}<br/>有 → 用原本的 uid；沒有 → 產生隨機 uid 並寫入對應表
+    CF->>FA: createCustomToken(uid)
     CF-->>W: custom token
     W->>FA: signInWithCustomToken()
     FA-->>W: 登入成功
 ```
 
 > ⚠️ 後端只相信 LINE 驗證過的 ID token，**不接受前端直接傳來的 userId 或 profile**（那些可以被偽造）。
+>
+> 🔒 uid 一律是隨機產生的，**LINE userId 不會出現在 uid 裡**，所以公開名片上的 `ownerUid` 不會洩漏 LINE userId；「LINE ↔ uid」只存在不公開的 `accounts` 表。
 
 ---
 
@@ -88,7 +91,7 @@ accounts/{key}     → { uid }      // key 例如 "line:Uxxxx"、"google:xxxx"
 | `cards` | 任何人 | 只有 `ownerUid` 本人（並驗證欄位白名單、https 網址、按鈕 ≤ 3） |
 | `users` | 本人 | 本人只能改 `displayName`；`providers` 由 Cloud Function 寫 |
 | `accounts` | 本人自己的對應 | **一律禁止**（只能由 Cloud Function 寫） |
-| Storage `cards/{uid}/*` | 任何人 | 本人；只收 jpeg/png/webp、2MB 以內 |
+| Storage `cards/{uid}/*` | 單張圖：任何人；列出資料夾：本人 | 本人；只收 jpeg/png/webp、2MB 以內 |
 
 ---
 
@@ -110,6 +113,8 @@ npm run dev                    # http://localhost:5173
 # 跑 Security Rules 測試（會自動開關 Emulator）
 npm run test:rules
 ```
+
+> 💡 Emulator 模式下，瀏覽器 console 可以用 `__emulatorGoogleSignIn('id', '姓名', 'a@b.com')` 直接登入假 Google 帳號（自動化測試用；正式環境不會有這個函式）。
 
 Emulator 用的是 `demo-line-card` 這個假專案，不會碰到正式資料；資料會在關閉時存到 `emulator-data/`（已加入 .gitignore）。
 
@@ -173,7 +178,7 @@ km-line-card/
 ├─ src/
 │  ├─ components/      共用元件（Layout 等）
 │  ├─ pages/           各頁面（/、/edit、/account、/privacy）
-│  ├─ lib/             firebase 初始化、cardId 產生器
+│  ├─ lib/             firebase、登入、名片存取、驗證、草稿、圖片壓縮、錯誤中文化
 │  └─ types/card.ts    名片資料型別
 ├─ functions/          Cloud Functions（TypeScript）
 ├─ tests/              Security Rules 測試（Emulator）

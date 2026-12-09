@@ -3,7 +3,7 @@
 // VITE_USE_EMULATOR=true 時會連到本機 Emulator，不會碰到正式資料
 // ─────────────────────────────────────────────────────────────
 import { initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth } from 'firebase/auth'
+import { GoogleAuthProvider, connectAuthEmulator, getAuth, signInWithCredential } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions'
 import { connectStorageEmulator, getStorage } from 'firebase/storage'
@@ -34,6 +34,11 @@ if (useEmulator) {
   connectFirestoreEmulator(db, host, 8080)
   connectStorageEmulator(storage, host, 9199)
   connectFunctionsEmulator(functions, host, 5001)
+
+  // 只在 Emulator 模式：自動化測試用的 Google 登入（Auth Emulator 接受未簽章的假 ID token）
+  // 正式環境（VITE_USE_EMULATOR 不是 true）不會有這個函式
+  ;(window as unknown as Record<string, unknown>).__emulatorGoogleSignIn = (sub: string, name: string, email: string) =>
+    signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub, name, email, email_verified: true })))
 }
 
 /** 設定檢查：正式模式缺少必要設定時，回傳中文錯誤訊息清單 */

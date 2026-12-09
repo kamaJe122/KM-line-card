@@ -9,15 +9,16 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
-import { deleteObject, ref, uploadBytes } from 'firebase/storage'
+import { deleteObject, listAll, ref, uploadBytes } from 'firebase/storage'
 import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 const PROJECT_ID = 'demo-line-card'
 let env: RulesTestEnvironment
 
-const ALICE = 'google:alice-uid'
-const BOB = 'line:Ubob'
+// uid 是 Firebase 隨機產生的（LINE userId 只存在 accounts 對應表，不會出現在 uid 裡）
+const ALICE = 'Xq3fK9aLiCeRandomUid01'
+const BOB = 'Pm7rT2bObRandomUid0002'
 
 // 合法的名片內容（建立時用）
 function validCard(ownerUid: string) {
@@ -93,7 +94,7 @@ describe('cards：名片', () => {
 
   it('cardId 必須是 8 碼英數（不能用 uid 當 id）', async () => {
     const db = env.authenticatedContext(ALICE).firestore()
-    await assertFails(setDoc(doc(db, 'cards', 'google:alice-uid'), validCard(ALICE)))
+    await assertFails(setDoc(doc(db, 'cards', ALICE), validCard(ALICE)))
     await assertFails(setDoc(doc(db, 'cards', 'short'), validCard(ALICE)))
   })
 
@@ -106,6 +107,14 @@ describe('cards：名片', () => {
     const db = env.authenticatedContext(ALICE).firestore()
     await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), avatarUrl: 'http://x.com/a.png' }))
     await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), website: 'javascript:alert(1)' }))
+  })
+
+  it('Emulator 的 http://localhost:9199 圖片網址可以存（只用在本機開發）', async () => {
+    const db = env.authenticatedContext(ALICE).firestore()
+    const url = 'http://127.0.0.1:9199/v0/b/demo/o/cards%2Fa.png?alt=media'
+    await assertSucceeds(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), avatarUrl: url }))
+    // 其他 http 網址仍然拒絕
+    await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mR'), { ...validCard(ALICE), avatarUrl: 'http://evil.com:9199/a.png' }))
   })
 
   it('自訂按鈕最多 3 個', async () => {
@@ -219,6 +228,14 @@ describe('Storage：大頭照與 Logo', () => {
   it('只收圖片檔', async () => {
     const st = env.authenticatedContext(ALICE).storage()
     await assertFails(uploadBytes(ref(st, `cards/${ALICE}/evil.html`), png, { contentType: 'text/html' }))
+  })
+
+  it('任何人都能讀單張圖片，但只有本人能列出資料夾', async () => {
+    const st = env.authenticatedContext(ALICE).storage()
+    await uploadBytes(ref(st, `cards/${ALICE}/a.png`), png, { contentType: 'image/png' })
+    await assertSucceeds(listAll(ref(st, `cards/${ALICE}`)))
+    await assertFails(listAll(ref(env.authenticatedContext(BOB).storage(), `cards/${ALICE}`)))
+    await assertFails(listAll(ref(env.unauthenticatedContext().storage(), `cards/${ALICE}`)))
   })
 
   it('別人不能刪我的圖片', async () => {

@@ -1,9 +1,11 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
 import { checkConfig, useEmulator } from '../lib/firebase'
 
 // 共用版面：頂部導覽列 + 設定警示 + 內容 + 頁尾
 export default function Layout() {
   const problems = checkConfig()
+  const { user, signOut } = useAuth()
 
   return (
     <div className="shell">
@@ -15,6 +17,11 @@ export default function Layout() {
         <nav className="nav">
           <NavLink to="/edit">編輯名片</NavLink>
           <NavLink to="/account">我的帳號</NavLink>
+          {user && (
+            <button className="nav-btn" onClick={signOut} title={user.email ?? user.displayName ?? ''}>
+              登出
+            </button>
+          )}
         </nav>
       </header>
 

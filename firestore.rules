@@ -35,6 +35,14 @@ service cloud.firestore {
         || (data[key] is string && data[key].size() <= 1000 && data[key].matches('^https://.+'));
     }
 
+    // 圖片網址：同 optHttps，另外放行 Emulator 的 http://localhost:9199 網址
+    // （正式環境的 Storage 網址一律是 https，這個例外不會被用到；
+    //   Flex Message 產生器也只會使用 https 圖片）
+    function optImage(data, key) {
+      return optHttps(data, key)
+        || (data[key] is string && data[key].matches('^http://(localhost|127[.]0[.]0[.]1):9199/.+'));
+    }
+
     // 自訂按鈕：最多 3 個，每個都要有 label 與 https 連結
     function validButtons(data) {
       return !('buttons' in data)
@@ -69,8 +77,8 @@ service cloud.firestore {
         && optStr(data, 'email', 120)
         && optStr(data, 'address', 120)
         && optHttps(data, 'website')
-        && optHttps(data, 'avatarUrl')
-        && optHttps(data, 'logoUrl')
+        && optImage(data, 'avatarUrl')
+        && optImage(data, 'logoUrl')
         && (!('themeColor' in data) || (data.themeColor is string && data.themeColor.matches('^#[0-9A-Fa-f]{6}$')))
         && (!('template' in data) || data.template in ['minimal', 'darkGold'])
         && validButtons(data)
