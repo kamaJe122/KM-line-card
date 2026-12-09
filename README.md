@@ -194,14 +194,16 @@ GitHub repo → **Settings → Secrets and variables → Actions → Variables �
 新增後到 Actions → 「部署到 Firebase」→ Run workflow，重新部署一次。
 本機開發則寫在 `.env`（`VITE_LIFF_ID`）與 `functions/.env`（`LINE_CHANNEL_ID`），範本見 `.env.example`、`functions/.env.example`。
 
-### C-2. Cloud Functions 需要的權限（Google Cloud 主控台）
+### C-2. 開啟 Cloud Functions 需要的 API 與權限（Google Cloud 主控台）
 
-1. [IAM](https://console.cloud.google.com/iam-admin/iam?project=km-line-card) → `github-deployer` 那一列按 ✏️ → 加入角色：
-   **Cloud Functions 管理員**、**Cloud Run 管理員**、**Artifact Registry 管理員**、**Cloud Build 編輯者**、**服務使用情形管理員**。
-2. 同一頁找 `…-compute@developer.gserviceaccount.com`（Compute Engine 預設服務帳戶）→ ✏️ → 加入角色
-   **服務帳戶憑證建立者**（Service Account Token Creator）。
-   ↳ LINE 登入要靠它簽發 Firebase Custom Token，少了會出現「伺服器發生錯誤」。
-3. 開啟 [IAM Service Account Credentials API](https://console.cloud.google.com/apis/library/iamcredentials.googleapis.com?project=km-line-card)。
+1. **開啟 API（一個連結全部開）**：
+   [點這裡開啟 7 個 API](https://console.cloud.google.com/flows/enableapi?apiid=cloudfunctions.googleapis.com,cloudbuild.googleapis.com,artifactregistry.googleapis.com,run.googleapis.com,eventarc.googleapis.com,pubsub.googleapis.com,iamcredentials.googleapis.com&project=km-line-card) → 確認專案是 km-line-card → 下一步 → 啟用。
+2. **部署帳號加權限**：[IAM](https://console.cloud.google.com/iam-admin/iam?project=km-line-card) → `github-deployer` 那一列按 ✏️ → 新增角色：
+   **Cloud Functions 管理員**、**Cloud Run 管理員**、**Artifact Registry 管理員**、**Cloud Build 編輯者**。
+3. **LINE 登入簽發權限**：同一頁找 `數字-compute@developer.gserviceaccount.com`（Compute Engine 預設服務帳戶；
+   要先完成步驟 1，它才會出現）→ ✏️ → 新增角色 **服務帳戶憑證建立者**（Service Account Token Creator）。
+   ↳ 少了這個，LINE 登入會出現「伺服器發生錯誤」。
+4. GitHub → Actions → 「部署到 Firebase」→ **Run workflow**。
 
 ### D. 上線前
 
