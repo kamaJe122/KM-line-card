@@ -1,0 +1,77 @@
+/* ─────────────────────────────────────────────────────────────
+   全域樣式：手機優先（預設是手機版，寬螢幕再用 media query 加寬）
+   ───────────────────────────────────────────────────────────── */
+:root {
+  --line-green: #06c755;
+  --ink: #1d2129;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --warn-bg: #fff7e6;
+  --warn-ink: #8a5300;
+  --info-bg: #eaf6ff;
+  --info-ink: #0b5394;
+  --radius: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; }
+h1 { font-size: 1.5rem; line-height: 1.3; margin: 0 0 .5rem; }
+a { color: inherit; }
+
+.shell { min-height: 100dvh; display: flex; flex-direction: column; }
+
+/* 頂部導覽列（含 iPhone 瀏海安全區） */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  padding: calc(.6rem + env(safe-area-inset-top)) 1rem .6rem;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; text-decoration: none; }
+.brand-mark {
+  display: grid; place-items: center; width: 2rem; height: 2rem;
+  border-radius: 8px; background: var(--line-green); color: #fff; font-size: .8rem; letter-spacing: .02em;
+}
+.nav { display: flex; gap: .25rem; }
+.nav a { padding: .4rem .6rem; border-radius: 8px; text-decoration: none; font-size: .9rem; color: var(--muted); }
+.nav a.active { color: var(--ink); background: var(--bg); font-weight: 600; }
+
+.content { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 1rem; }
+.footer { padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); text-align: center; font-size: .85rem; color: var(--muted); }
+
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; }
+.muted { color: var(--muted); }
+
+.hero { padding: 2rem .25rem; }
+.hero h1 { font-size: 1.9rem; }
+.eyebrow { color: var(--line-green); font-weight: 700; margin: 0 0 .5rem; font-size: .9rem; }
+
+/* 按鈕：手機上至少 44px 高，方便點 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 44px; padding: .6rem 1.1rem;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff;
+  font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.btn-primary { background: var(--line-green); border-color: var(--line-green); color: #fff; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+
+/* 提示訊息（所有錯誤都要給使用者看得到的中文提示） */
+.notice { margin: .75rem 1rem 0; padding: .6rem .9rem; border-radius: 10px; font-size: .9rem; }
+.notice ul { margin: .25rem 0 0; padding-left: 1.2rem; }
+.notice-warn { background: var(--warn-bg); color: var(--warn-ink); }
+.notice-info { background: var(--info-bg); color: var(--info-ink); }
+
+@media (min-width: 768px) {
+  .content { padding: 2rem 1.5rem; }
+  .hero h1 { font-size: 2.4rem; }
+}

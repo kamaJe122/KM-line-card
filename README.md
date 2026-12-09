@@ -1,0 +1,184 @@
+# KM 電子名片（KM-line-card）
+
+任何人都能用 **Google** 或 **LINE** 帳號登入，填寫名片資料後，產生一張可以在 LINE 轉傳的 **Flex Message 電子名片**。資料存在 Firebase 雲端，換手機也找得回來。
+
+## 開發進度
+
+| 階段 | 內容 | 狀態 |
+|---|---|---|
+| 1 | 專案骨架、Firebase 設定、Security Rules 與測試 | ✅ 完成 |
+| 2 | Google 登入 + 名片編輯 + Firestore 存取 | ⏳ |
+| 3 | 公開名片頁 + Flex Message 預覽 | ⏳ |
+| 4 | LIFF 整合 + LINE 登入（Cloud Function）+ shareTargetPicker | ⏳ |
+| 5 | 帳號合併、刪除資料、隱私權頁 | ⏳ |
+| 6 | 部署到 Firebase Hosting | ⏳ |
+
+---
+
+## 架構圖
+
+```mermaid
+flowchart LR
+    subgraph 使用者端
+        B[外部瀏覽器<br/>Safari / Chrome]
+        L[LINE App 內<br/>LIFF 瀏覽器]
+    end
+
+    subgraph Firebase
+        H[Hosting<br/>Vite + React 網站]
+        A[Authentication]
+        F[(Firestore<br/>users / cards / accounts)]
+        S[(Storage<br/>大頭照、Logo)]
+        CF[Cloud Functions<br/>asia-east1]
+    end
+
+    LINEAPI[LINE Platform<br/>/oauth2/v2.1/verify]
+
+    B -->|開網頁| H
+    L -->|liff.line.me/LIFF_ID?card=xxxx| H
+    B -->|Google 登入| A
+    L -->|liff.getIDToken| CF
+    CF -->|驗證 ID token| LINEAPI
+    CF -->|createCustomToken 'line:'+sub| A
+    H -->|讀寫名片| F
+    H -->|上傳圖片| S
+    CF -->|寫 accounts 對應表| F
+```
+
+### LINE 登入流程（Custom Token）
+
+```mermaid
+sequenceDiagram
+    participant U as 使用者（LINE App）
+    participant W as 網站（LIFF）
+    participant CF as Cloud Function lineLogin
+    participant LINE as LINE Platform
+    participant FA as Firebase Auth
+
+    U->>W: 打開 LIFF 網址
+    W->>W: liff.init() → liff.getIDToken()
+    W->>CF: HTTPS 傳 ID token（不傳 userId！）
+    CF->>LINE: POST /oauth2/v2.1/verify（id_token + client_id）
+    LINE-->>CF: { sub: "Uxxxx", name, picture }
+    CF->>FA: createCustomToken("line:" + sub)
+    CF-->>W: custom token
+    W->>FA: signInWithCustomToken()
+    FA-->>W: 登入成功
+```
+
+> ⚠️ 後端只相信 LINE 驗證過的 ID token，**不接受前端直接傳來的 userId 或 profile**（那些可以被偽造）。
+
+---
+
+## 資料結構（Firestore）
+
+```
+users/{uid}        → { displayName, providers: [], createdAt, updatedAt }
+cards/{cardId}     → { ownerUid, name, title, company, bio, phone, email,
+                       website, address, avatarUrl, logoUrl, themeColor,
+                       template, buttons[], createdAt, updatedAt }
+accounts/{key}     → { uid }      // key 例如 "line:Uxxxx"、"google:xxxx"
+```
+
+- `cardId` 是 8 碼隨機短碼（不用 uid）
+- 安全規則（`firestore.rules`、`storage.rules`）：
+
+| 集合 | 讀 | 寫 |
+|---|---|---|
+| `cards` | 任何人 | 只有 `ownerUid` 本人（並驗證欄位白名單、https 網址、按鈕 ≤ 3） |
+| `users` | 本人 | 本人只能改 `displayName`；`providers` 由 Cloud Function 寫 |
+| `accounts` | 本人自己的對應 | **一律禁止**（只能由 Cloud Function 寫） |
+| Storage `cards/{uid}/*` | 任何人 | 本人；只收 jpeg/png/webp、2MB 以內 |
+
+---
+
+## 本機開發（Firebase Emulator）
+
+需要：Node.js 22、Java 17 以上（Emulator 需要）。
+
+```bash
+npm install
+npm --prefix functions install
+cp .env.example .env          # 本機開發保持 VITE_USE_EMULATOR=true 即可
+
+# 終端機 1：啟動 Emulator（Auth / Firestore / Functions / Storage）
+npm run emulators              # Emulator 管理介面：http://localhost:4000
+
+# 終端機 2：啟動網站
+npm run dev                    # http://localhost:5173
+
+# 跑 Security Rules 測試（會自動開關 Emulator）
+npm run test:rules
+```
+
+Emulator 用的是 `demo-line-card` 這個假專案，不會碰到正式資料；資料會在關閉時存到 `emulator-data/`（已加入 .gitignore）。
+
+---
+
+## 🙋 你需要自己動手的部分
+
+### A. Firebase 專案
+
+1. 到 [Firebase 主控台](https://console.firebase.google.com/) → 新增專案（例如 `km-line-card`）。
+2. **升級 Blaze 方案（隨用隨付）**：左下角「升級」→ 選 Blaze → 綁定信用卡。
+   Cloud Functions 和 Storage 需要 Blaze；這個規模的用量通常落在免費額度內。
+3. **設定預算警示**（避免意外帳單）：
+   [Google Cloud 主控台 → 帳單 → 預算與快訊](https://console.cloud.google.com/billing/budgets) → 建立預算 → 金額例如 NT$300 → 在 50%、90%、100% 時寄信通知。
+   （預算警示只會通知，不會自動停用服務。）
+4. 開啟服務：
+   - **Authentication** → 開始使用 → 登入方式 → 啟用「Google」。
+   - **Firestore Database** → 建立資料庫 → 位置選 `asia-east1（台灣）` → 正式模式。
+   - **Storage** → 開始使用 → 位置同上。
+5. 專案設定 → 一般 → 你的應用程式 → 新增「網頁應用程式」→ 把 `firebaseConfig` 的值填進 `.env`。
+6. 在本機把專案綁上去：
+   ```bash
+   npx firebase login
+   npx firebase use --add      # 選你的專案，別名打 default
+   ```
+
+### B. LINE Developers
+
+1. 登入 [LINE Developers](https://developers.line.biz/console/) → **Create a new provider**（例如你的名字或公司）。
+2. 在 Provider 下 **Create a LINE Login channel**：
+   - App types 勾 **Web app**
+   - 填 Channel name、說明、Email、隱私權政策網址（第 5 階段完成後填 `https://你的網址/privacy`）
+3. 進入頻道 → **Basic settings** → 記下 **Channel ID**（Cloud Function 驗證 ID token 用）。
+4. 頻道 → **LIFF** 分頁 → **Add**：
+   - Size：**Full**
+   - Endpoint URL：部署後的網址（例如 `https://km-line-card.web.app/`）；本機測試時可以先填 ngrok 等 https 網址
+   - Scopes：勾 **openid**、**profile**、**chat_message.write**
+   - **Share target picker：打開（On）**
+   - 建好後記下 **LIFF ID**
+
+### C. 填寫設定
+
+1. `.env`（前端，**不要 commit**；範本是 `.env.example`）：
+   - `VITE_LIFF_ID` = LIFF ID
+2. `functions/.env`（後端，**不要 commit**；第 4 階段會附範本）：
+   - `LINE_CHANNEL_ID` = LINE Login 頻道的 Channel ID
+
+### D. 上線前
+
+1. LINE Developers → LINE Login 頻道 → 頂端狀態從 **Developing** 改成 **Published**
+   （Developing 狀態下只有頻道管理員和測試人員能登入）。
+2. Firebase 主控台 → Authentication → 設定 → **授權網域** → 加入正式網址（例如 `km-line-card.web.app`、自訂網域）。
+3. 填好隱私權政策中的聯絡方式。
+
+---
+
+## 專案結構
+
+```
+km-line-card/
+├─ src/
+│  ├─ components/      共用元件（Layout 等）
+│  ├─ pages/           各頁面（/、/edit、/account、/privacy）
+│  ├─ lib/             firebase 初始化、cardId 產生器
+│  └─ types/card.ts    名片資料型別
+├─ functions/          Cloud Functions（TypeScript）
+├─ tests/              Security Rules 測試（Emulator）
+├─ firestore.rules
+├─ storage.rules
+├─ firebase.json       Hosting / Emulator 設定
+└─ .env.example
+```

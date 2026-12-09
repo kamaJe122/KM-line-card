@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────
+// LINE 電子名片 Firestore 安全規則
+//
+//   users/{uid}      本人可讀；本人只能寫 displayName／時間欄位
+//                    （providers 由 Cloud Function 維護）
+//   cards/{cardId}   任何人可讀；只有 ownerUid 本人能建立／修改／刪除
+//   accounts/{key}   本人可讀自己的對應；只有 Cloud Function（Admin SDK）能寫
+//
+// 註：Admin SDK 不受安全規則限制，所以「只能由 Cloud Function 寫入」
+//     就等於「用戶端一律 write: false」。
+// ─────────────────────────────────────────────────────────────
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── 共用小工具 ──────────────────────────────────────────
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // 字串欄位：型別正確且長度在上限內（允許空字串）
+    function optStr(data, key, max) {
+      return !(key in data) || (data[key] is string && data[key].size() <= max);
+    }
+
+    // 網址欄位：空字串或 https:// 開頭（Flex Message 規定圖片／連結必須 https）
+    function optHttps(data, key) {
+      return !(key in data)
+        || data[key] == ''
+        || (data[key] is string && data[key].size() <= 1000 && data[key].matches('^https://.+'));
+    }
+
+    // 自訂按鈕：最多 3 個，每個都要有 label 與 https 連結
+    function validButtons(data) {
+      return !('buttons' in data)
+        || (data.buttons is list
+            && data.buttons.size() <= 3
+            && (data.buttons.size() < 1 || validButton(data.buttons[0]))
+            && (data.buttons.size() < 2 || validButton(data.buttons[1]))
+            && (data.buttons.size() < 3 || validButton(data.buttons[2])));
+    }
+
+    function validButton(b) {
+      return b is map
+        && b.keys().hasOnly(['label', 'url'])
+        && b.label is string && b.label.size() >= 1 && b.label.size() <= 20
+        && b.url is string && b.url.size() <= 1000
+        && b.url.matches('^(https://|tel:|mailto:).+');
+    }
+
+    // 名片內容驗證（白名單欄位 + 型別 + 長度）
+    function validCard(data) {
+      return data.keys().hasOnly([
+          'ownerUid', 'name', 'title', 'company', 'bio',
+          'phone', 'email', 'website', 'address',
+          'avatarUrl', 'logoUrl', 'themeColor', 'template',
+          'buttons', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && optStr(data, 'title', 40)
+        && optStr(data, 'company', 60)
+        && optStr(data, 'bio', 120)
+        && optStr(data, 'phone', 30)
+        && optStr(data, 'email', 120)
+        && optStr(data, 'address', 120)
+        && optHttps(data, 'website')
+        && optHttps(data, 'avatarUrl')
+        && optHttps(data, 'logoUrl')
+        && (!('themeColor' in data) || (data.themeColor is string && data.themeColor.matches('^#[0-9A-Fa-f]{6}$')))
+        && (!('template' in data) || data.template in ['minimal', 'darkGold'])
+        && validButtons(data)
+        && data.updatedAt == request.time;
+    }
+
+    // ── users ──────────────────────────────────────────────
+    match /users/{uid} {
+      allow read: if isSelf(uid);
+
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 60
+        && request.resource.data.createdAt == request.time;
+
+      // providers 等欄位由 Cloud Function 寫入，本人只能改 displayName／updatedAt
+      allow update: if isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 60;
+
+      // 刪除帳號一律走 Cloud Function（要連同 cards、accounts、Storage 一起清掉）
+      allow delete: if false;
+    }
+
+    // ── cards ──────────────────────────────────────────────
+    // cardId 是 8 碼隨機英數，不使用 uid
+    match /cards/{cardId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && cardId.matches('^[A-Za-z0-9]{8}$')
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && validCard(request.resource.data);
+
+      allow update: if signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        // 不能把名片轉給別人，也不能改建立時間
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validCard(request.resource.data);
+
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // ── accounts（登入方式 → uid 對應表）──────────────────
+    // key 例如 "line:Uxxxx"、"google:1234"
+    match /accounts/{key} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // 其他路徑一律拒絕
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

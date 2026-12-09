@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────
+// Storage 安全規則
+//   cards/{uid}/{fileName}   大頭照、Logo
+//   - 任何人可讀（Flex Message 的圖片必須是公開 https 網址）
+//   - 只有本人能上傳／刪除；只收圖片、單檔 2MB 以內
+//     （前端會先壓縮到 800px 以內，正常只有幾百 KB）
+// ─────────────────────────────────────────────────────────────
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /cards/{uid}/{fileName} {
+      allow read: if true;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
