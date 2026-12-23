@@ -133,6 +133,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // KM 領域白板（kamaje122.github.io/whiteboard）
+    // 白板、物件、圖片都放在 whiteboards/{uid} 底下，只有本人能讀寫
+    match /whiteboards/{uid}/{document=**} {
+      allow read, write: if isSelf(uid);
+    }
+
     // 其他路徑一律拒絕
     match /{document=**} {
       allow read, write: if false;
