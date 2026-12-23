@@ -250,3 +250,25 @@ describe('Storage：大頭照與 Logo', () => {
     await assertFails(deleteObject(ref(env.authenticatedContext(BOB).storage(), `cards/${ALICE}/logo.png`)))
   })
 })
+
+describe('KM 領域白板 whiteboards/{uid}', () => {
+  const item = `whiteboards/${ALICE}/boards/b1/items/i1`
+
+  it('本人可以新增、讀取、修改、刪除自己的白板內容', async () => {
+    const db = env.authenticatedContext(ALICE).firestore()
+    await assertSucceeds(setDoc(doc(db, `whiteboards/${ALICE}/boards/b1`), { u: 1, j: '{}' }))
+    await assertSucceeds(setDoc(doc(db, item), { u: 1, j: '{}' }))
+    await assertSucceeds(getDoc(doc(db, item)))
+    await assertSucceeds(updateDoc(doc(db, item), { u: 2 }))
+    await assertSucceeds(deleteDoc(doc(db, item)))
+  })
+
+  it('別人和未登入的人都不能讀寫', async () => {
+    for (const ctx of [env.authenticatedContext(BOB), env.unauthenticatedContext()]) {
+      const db = ctx.firestore()
+      await assertFails(getDoc(doc(db, item)))
+      await assertFails(setDoc(doc(db, item), { u: 1, j: '{}' }))
+      await assertFails(deleteDoc(doc(db, item)))
+    }
+  })
+})
