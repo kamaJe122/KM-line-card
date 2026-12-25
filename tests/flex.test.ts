@@ -1,6 +1,7 @@
 // Flex Message、vCard、欄位驗證的單元測試（不需要 Emulator）
 import { describe, expect, it } from 'vitest'
-import { buildCardFlex, telUri } from '../src/lib/flex'
+import { buildCardFlex, dialable, isMobile, telUri } from '../src/lib/flex'
+import { readableAccent } from '../src/lib/color'
 import { normalizeCard, normalizeUrl, validateCard } from '../src/lib/validate'
 import { buildVCard } from '../src/lib/vcard'
 import { EMPTY_CARD, type CardContent } from '../src/types/card'
@@ -114,4 +115,28 @@ describe('欄位整理與驗證', () => {
   })
   it('姓名必填', () => expect(validateCard({ ...EMPTY_CARD }).name).toBe('請填寫姓名'))
   it('合法名片沒有錯誤', () => expect(validateCard(normalizeCard({ ...card, logoUrl: '' }))).toEqual({}))
+})
+
+// 24 個職業角色測試找到的問題
+describe('角色測試回歸', () => {
+  it('房仲：分機 # 改成撥號暫停逗號（# 在網址裡會被吃掉）', () => {
+    expect(telUri('02-2345-6789#123')).toBe('tel:0223456789,123')
+    expect(dialable('02-2345-6789 分機 123')).toBe('0223456789,123')
+    expect(dialable('(03) 555-1234 ext. 9')).toBe('035551234,9')
+    expect(dialable('+81-90-1234-5678')).toBe('+819012345678')
+  })
+  it('市話不再被標成手機', () => {
+    expect(isMobile('0912-345-678')).toBe(true)
+    expect(isMobile('+886 912 345 678')).toBe(true)
+    expect(isMobile('02-2700-1234')).toBe(false)
+    const v = buildVCard({ ...EMPTY_CARD, name: '張家豪', phone: '02-2700-1234' }, 'https://x', )
+    expect(v).toContain('TEL;TYPE=WORK,VOICE:0227001234')
+  })
+  it('寵物美容師：亮黃主題色的文字自動加深，深色不變', () => {
+    expect(readableAccent('#FFEB3B')).not.toBe('#FFEB3B')
+    expect(readableAccent('#F48FB1')).not.toBe('#F48FB1')
+    expect(readableAccent('#1E88E5')).toBe('#1E88E5')
+    const flex = JSON.stringify(buildCardFlex({ ...EMPTY_CARD, name: '小毛', phone: '0958585858', themeColor: '#FFEB3B' }, 'https://x'))
+    expect(flex).toContain(readableAccent('#FFEB3B'))
+  })
 })

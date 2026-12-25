@@ -2,6 +2,7 @@
 // 存成聯絡人：產生 vCard 3.0（.vcf），iPhone／Android 都能匯入
 // ─────────────────────────────────────────────────────────────
 import type { CardContent } from '../types/card'
+import { dialable, isMobile } from './flex'
 
 /** vCard 特殊字元跳脫（\ , ; 換行） */
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1')
@@ -10,7 +11,7 @@ export function buildVCard(card: CardContent, cardUrl?: string): string {
   const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N;CHARSET=UTF-8:${esc(card.name)};;;;`, `FN;CHARSET=UTF-8:${esc(card.name)}`]
   if (card.company) lines.push(`ORG;CHARSET=UTF-8:${esc(card.company)}`)
   if (card.title) lines.push(`TITLE;CHARSET=UTF-8:${esc(card.title)}`)
-  if (card.phone) lines.push(`TEL;TYPE=CELL:${card.phone.replace(/[^\d+#,]/g, '')}`)
+  if (card.phone) lines.push(`TEL;TYPE=${isMobile(card.phone) ? 'CELL' : 'WORK,VOICE'}:${dialable(card.phone)}`)
   if (card.email) lines.push(`EMAIL;TYPE=INTERNET:${card.email}`)
   if (card.website) lines.push(`URL:${card.website}`)
   if (card.address) lines.push(`ADR;CHARSET=UTF-8;TYPE=WORK:;;${esc(card.address)};;;;`)

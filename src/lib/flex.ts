@@ -6,7 +6,7 @@
 // 官方規格：https://developers.line.biz/en/reference/messaging-api/#flex-message
 // ─────────────────────────────────────────────────────────────
 import type { CardContent } from '../types/card'
-import { readableTextColor } from './color'
+import { readableAccent, readableTextColor } from './color'
 
 // ── 精簡版的 Flex 型別（只列出用得到的） ─────────────────
 type Action = { type: 'uri'; label: string; uri: string }
@@ -47,7 +47,7 @@ function palette(card: CardContent): Palette {
     name: '#111111',
     sub: '#777777',
     text: '#222222',
-    accent: card.themeColor,
+    accent: readableAccent(card.themeColor),
     sep: '#E5E5E5',
     btnBg: card.themeColor,
     btnText: readableTextColor(card.themeColor),
@@ -57,9 +57,26 @@ function palette(card: CardContent): Palette {
 /** 只接受 https 圖片（Flex 規定），其他回傳空字串 */
 const httpsOnly = (url: string) => (url.startsWith('https://') ? url : '')
 
-/** tel: 連結去掉空白、橫線（LINE 撥號比較穩） */
+/**
+ * 撥號用的號碼：去掉空白、橫線、括號。
+ * 分機（#123、分機 123、轉 123、ext 123）改成「,123」：
+ * 逗號是撥號暫停，手機接通後會自動按分機；# 放在網址裡會被當成錨點而整段消失。
+ */
+export function dialable(phone: string): string {
+  const m = /^(.*?)\s*(?:#|分機|轉|ext\.?|x)\s*(\d+)\s*$/i.exec(phone)
+  const main = (m ? m[1] : phone).replace(/[^\d+]/g, '')
+  return m ? `${main},${m[2]}` : main
+}
+
+/** 是不是手機號碼（台灣 09 開頭或 +886 9） */
+export function isMobile(phone: string): boolean {
+  const d = phone.replace(/[^\d+]/g, '')
+  return /^(09|\+?8869)/.test(d)
+}
+
+/** tel: 連結 */
 export function telUri(phone: string): string {
-  return `tel:${phone.replace(/[^\d+#,]/g, '')}`
+  return `tel:${dialable(phone)}`
 }
 
 /** 按鈕 uri：Flex 只支援 https、tel；不合格就回傳 null（該按鈕不放） */

@@ -170,7 +170,7 @@ input:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--line-g
 .bubble-dark .bubble-name { color: var(--accent); letter-spacing: .03em; }
 .bubble-sub { color: #777; margin-top: 2px; }
 .bubble-dark .bubble-sub { color: #bdbdbd; }
-.bubble-bio { margin-top: 10px; line-height: 1.5; word-break: break-word; }
+.bubble-bio { margin-top: 10px; line-height: 1.5; word-break: break-word; white-space: pre-line; }
 .bubble-sep { height: 1px; background: #e5e5e5; margin: 14px 0; }
 .bubble-dark .bubble-sep { background: color-mix(in srgb, var(--accent) 50%, transparent); }
 .bubble-rows { display: flex; flex-direction: column; gap: 6px; }
