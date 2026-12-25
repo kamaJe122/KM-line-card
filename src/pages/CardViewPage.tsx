@@ -35,6 +35,14 @@ export default function CardViewPage({ cardId }: { cardId: string }) {
       .catch((e) => setLoadError(toChineseError(e, '讀取名片失敗，請重新整理再試一次。')))
   }, [cardId, validId])
 
+  // 分頁標題改成「某某 的電子名片」，加到書籤或分頁很多時才認得出來
+  useEffect(() => {
+    if (!card) return
+    const prev = document.title
+    document.title = `${card.content.name} 的電子名片`
+    return () => { document.title = prev }
+  }, [card])
+
   // LIFF 好了之後換成官方的永久連結（liff.permanentLink）
   useEffect(() => {
     if (liffState.status === 'ready') void cardShareUrl(cardId).then(setShareUrl)
@@ -47,7 +55,7 @@ export default function CardViewPage({ cardId }: { cardId: string }) {
     if (!card) return
     const params = new URLSearchParams(location.search)
     if (params.get('action') === 'vcf' && !isInLine()) downloadVCard(card.content, shareUrl, cardId)
-  }, [card, shareUrl])
+  }, [card, shareUrl, cardId])
 
   async function handleShare() {
     if (!flex) return

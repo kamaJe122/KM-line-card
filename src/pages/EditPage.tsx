@@ -210,7 +210,7 @@ function Editor({ user }: { user: User }) {
             </div>
           </div>
           <div className="field">
-            <span className="field-label">主題色{content.template === 'darkGold' && <span className="muted">（深色金版型只用在按鈕）</span>}</span>
+            <span className="field-label">主題色{content.template === 'darkGold' && <span className="muted">（深色金版型固定用金色，切回簡約白才會套用）</span>}</span>
             <div className="swatches">
               {THEME_PRESETS.map((c) => (
                 <button type="button" key={c} className={`swatch ${content.themeColor.toUpperCase() === c ? 'on' : ''}`} style={{ background: c }} aria-label={`主題色 ${c}`} onClick={() => set('themeColor', c)} />

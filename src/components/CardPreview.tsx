@@ -3,7 +3,7 @@
 // 第 3 階段的 Flex JSON 產生器會照這裡的版面產生
 // ─────────────────────────────────────────────────────────────
 import type { CardContent } from '../types/card'
-import { readableTextColor } from '../lib/color'
+import { readableAccent, readableTextColor } from '../lib/color'
 import { normalizeUrl } from '../lib/validate'
 
 interface Row {
@@ -23,7 +23,7 @@ function contactRows(c: CardContent): Row[] {
 /** interactive = false 時（編輯頁預覽）按鈕不會真的跳轉 */
 export default function CardPreview({ card, interactive = false }: { card: CardContent; interactive?: boolean }) {
   const dark = card.template === 'darkGold'
-  const accent = dark ? '#C9A45C' : card.themeColor
+  const accent = dark ? '#C9A45C' : readableAccent(card.themeColor)
   const rows = contactRows(card)
   const buttons = card.buttons.filter((b) => b.label)
   const subtitle = [card.title, card.company].filter(Boolean).join('｜')
