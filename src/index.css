@@ -111,6 +111,8 @@ legend { font-weight: 700; padding: 0 .3rem; }
 .field-label { font-size: .9rem; font-weight: 600; display: flex; align-items: center; gap: .3rem; }
 .field-hint { font-size: .8rem; color: var(--muted); }
 .field-error { font-size: .85rem; color: #c62828; }
+.field-ok { font-size: .85rem; color: #2e7d32; }
+.map-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .req { color: #c62828; }
 .count { margin-left: auto; font-weight: 400; font-size: .8rem; color: var(--muted); }
 .count.over { color: #c62828; }

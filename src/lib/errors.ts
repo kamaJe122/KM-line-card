@@ -54,7 +54,8 @@ export function toChineseError(err: unknown, fallback = '發生未預期的錯�
       if (MESSAGES[key]) return MESSAGES[key]
       // Cloud Function 丟出的 HttpsError：訊息已經是中文，直接顯示
       const msg = (err as { message?: unknown }).message
-      if (code.startsWith('functions/') && typeof msg === 'string' && hasChinese(msg)) return msg
+      // （新版 SDK 會在後面加上「 [400]」這種代碼，使用者不需要看）
+      if (code.startsWith('functions/') && typeof msg === 'string' && hasChinese(msg)) return msg.replace(/\s*\[\d{3}\]$/, '')
     }
     // 我們自己丟出的錯誤（已經是中文）
     if (err instanceof UserFacingError) return err.message

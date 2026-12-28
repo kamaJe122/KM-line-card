@@ -107,6 +107,8 @@ describe('cards：名片', () => {
     const db = env.authenticatedContext(ALICE).firestore()
     await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), avatarUrl: 'http://x.com/a.png' }))
     await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), website: 'javascript:alert(1)' }))
+    await assertFails(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), mapUrl: 'http://maps.google.com/' }))
+    await assertSucceeds(setDoc(doc(db, 'cards', 'Xy7kP9mQ'), { ...validCard(ALICE), mapUrl: 'https://maps.app.goo.gl/x' }))
   })
 
   it('Emulator 的 http://localhost:9199 圖片網址可以存（只用在本機開發）', async () => {
@@ -184,6 +186,20 @@ describe('accounts：登入方式對應表', () => {
     await assertFails(setDoc(doc(db, 'accounts', 'line:Ubob'), { uid: ALICE }))
     await assertFails(setDoc(doc(db, 'accounts', 'google:alice'), { uid: ALICE }))
     await assertFails(deleteDoc(doc(env.authenticatedContext(BOB).firestore(), 'accounts', 'line:Ubob')))
+  })
+})
+
+describe('Google 地圖金鑰與次數', () => {
+  it('登入的人也讀不到、寫不了（只有 Cloud Function 可以）', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'private', 'maps'), { key: 'secret' })
+      await setDoc(doc(ctx.firestore(), 'mapsUse', ALICE), { day: '2026-01-01', n: 3 })
+    })
+    const db = env.authenticatedContext(ALICE).firestore()
+    await assertFails(getDoc(doc(db, 'private', 'maps')))
+    await assertFails(setDoc(doc(db, 'private', 'maps'), { key: 'mine' }))
+    await assertFails(getDoc(doc(db, 'mapsUse', ALICE)))
+    await assertFails(setDoc(doc(db, 'mapsUse', ALICE), { day: '2026-01-01', n: 0 }))
   })
 })
 

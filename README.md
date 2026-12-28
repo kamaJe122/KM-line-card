@@ -86,9 +86,11 @@ sequenceDiagram
 ```
 users/{uid}        → { displayName, providers: [], createdAt, updatedAt }
 cards/{cardId}     → { ownerUid, name, title, company, bio, phone, email,
-                       website, address, avatarUrl, logoUrl, themeColor,
+                       website, address, mapUrl, avatarUrl, logoUrl, themeColor,
                        template, buttons[], createdAt, updatedAt }
 accounts/{key}     → { uid }      // key 例如 "line:Uxxxx"、"google:xxxx"
+private/maps       → { key }      // Google 地圖金鑰，只有 Cloud Function 讀得到
+mapsUse/{uid}      → { day, n }   // 今天按了幾次「幫我找」
 ```
 
 - `cardId` 是 8 碼隨機短碼（不用 uid）
@@ -99,6 +101,7 @@ accounts/{key}     → { uid }      // key 例如 "line:Uxxxx"、"google:xxxx"
 | `cards` | 任何人 | 只有 `ownerUid` 本人（並驗證欄位白名單、https 網址、按鈕 ≤ 3） |
 | `users` | 本人 | 本人只能改 `displayName`；`providers` 由 Cloud Function 寫 |
 | `accounts` | 本人自己的對應 | **一律禁止**（只能由 Cloud Function 寫） |
+| `private`、`mapsUse` | **一律禁止** | **一律禁止**（只能由 Cloud Function 讀寫） |
 | Storage `cards/{uid}/*` | 單張圖：任何人；列出資料夾：本人 | 本人；只收 jpeg/png/webp、2MB 以內 |
 
 ---
@@ -205,6 +208,22 @@ GitHub repo → **Settings → Secrets and variables → Actions → Variables �
    ↳ 少了這個，LINE 登入會出現「伺服器發生錯誤」。
 4. GitHub → Actions → 「部署到 Firebase」→ **Run workflow**。
 
+### C-3. 地址旁的「幫我找」（選用）
+
+```
+地址 ──▶ Cloud Function findPlace ──（地圖金鑰）──▶ Google 地圖 ──▶ 對準那一家的連結
+```
+
+不設定也可以用：把 Google 地圖「分享」的連結貼進「Google 地圖連結」，點地址就會打開那一家。
+
+1. 先完成 C-2（Cloud Functions 要部署成功）。
+2. 取得金鑰：[Maps Demo Key](https://mapsplatform.google.com/maps-demo-key/)（免費、不用信用卡，一天 100 次）。
+   使用的人變多時，換成 Google Cloud 的正式金鑰，並啟用「Maps Grounding Lite API」。
+3. Firebase 主控台 → Firestore Database → 資料 → 新增集合 `private` → 文件 ID `maps` → 欄位 `key`（字串）貼上金鑰。
+   金鑰只放在這裡，不要放進程式碼或 GitHub。
+
+每個人一天最多 10 次，全部的人一天 90 次（`functions/src/maps.ts` 最上面可以改）。
+
 ### D. 上線前
 
 1. LINE Developers → LINE Login 頻道 → 頂端狀態從 **Developing** 改成 **Published**
@@ -224,9 +243,9 @@ km-line-card/
 │  ├─ pages/           各頁面（/、/edit、/account、/privacy）
 │  ├─ lib/             firebase、登入、LIFF、Flex、vCard、帳號、驗證、草稿、圖片、更新檢查
 │  └─ types/card.ts    名片資料型別
-├─ functions/          Cloud Functions：lineLogin、linkLine、unlinkLine、syncProviders、deleteMyData
+├─ functions/          Cloud Functions：lineLogin、linkLine、unlinkLine、syncProviders、deleteMyData、findPlace
 ├─ tests/              Security Rules、Flex Message 測試
-├─ functions/test/     帳號合併、刪除資料測試（Emulator）
+├─ functions/test/     帳號合併、刪除資料、幫我找地點測試（Emulator）
 ├─ .github/workflows/  自動測試、部署、發佈 Release
 ├─ firestore.rules
 ├─ storage.rules

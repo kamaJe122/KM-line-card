@@ -108,6 +108,7 @@ describe('刪除我的所有資料', () => {
     const other = await resolveLineUser(db, auth, { sub: 'Uother' })
     await db.doc('cards/MyCard01').set({ ownerUid: me.uid, name: '我' })
     await db.doc('cards/OtCard01').set({ ownerUid: other.uid, name: '別人' })
+    await db.doc(`mapsUse/${me.uid}`).set({ day: '2026-01-01', n: 1 })
     const bucket = fakeBucket()
 
     const r = await deleteUserData(db, auth, bucket, me.uid)
@@ -115,6 +116,7 @@ describe('刪除我的所有資料', () => {
     expect((await db.doc('cards/MyCard01').get()).exists).toBe(false)
     expect((await db.doc('accounts/line:Ume').get()).exists).toBe(false)
     expect((await db.doc(`users/${me.uid}`).get()).exists).toBe(false)
+    expect((await db.doc(`mapsUse/${me.uid}`).get()).exists).toBe(false)
     expect(bucket.calls).toEqual([`cards/${me.uid}/`])
     await expect(auth.getUser(me.uid)).rejects.toThrow()
     // 別人的

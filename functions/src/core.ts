@@ -154,6 +154,7 @@ export async function deleteUserData(db: Firestore, auth: Auth, bucket: BucketLi
   cards.docs.forEach((d) => batch.delete(d.ref))
   accounts.docs.forEach((d) => batch.delete(d.ref))
   batch.delete(db.collection('users').doc(uid))
+  batch.delete(db.collection('mapsUse').doc(uid))
   await batch.commit()
 
   if (bucket) await bucket.deleteFiles({ prefix: `cards/${uid}/` })
