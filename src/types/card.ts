@@ -27,6 +27,8 @@ export interface CardContent {
   email: string
   website: string
   address: string
+  /** 店家的 Google 地圖連結；空的 = 用地址搜尋 */
+  mapUrl: string
   avatarUrl: string
   logoUrl: string
   themeColor: string
@@ -61,6 +63,7 @@ export const EMPTY_CARD: CardContent = {
   email: '',
   website: '',
   address: '',
+  mapUrl: '',
   avatarUrl: '',
   logoUrl: '',
   themeColor: '#06C755',

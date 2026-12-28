@@ -1,6 +1,7 @@
 // Flex Message、vCard、欄位驗證的單元測試（不需要 Emulator）
 import { describe, expect, it } from 'vitest'
 import { buildCardFlex, telUri } from '../src/lib/flex'
+import { isFoundLink, mapsUrl, pickMapsLink } from '../src/lib/maps'
 import { normalizeCard, normalizeUrl, validateCard } from '../src/lib/validate'
 import { buildVCard } from '../src/lib/vcard'
 import { EMPTY_CARD, type CardContent } from '../src/types/card'
@@ -114,4 +115,32 @@ describe('欄位整理與驗證', () => {
   })
   it('姓名必填', () => expect(validateCard({ ...EMPTY_CARD }).name).toBe('請填寫姓名'))
   it('合法名片沒有錯誤', () => expect(validateCard(normalizeCard({ ...card, logoUrl: '' }))).toEqual({}))
+})
+
+describe('Google 地圖連結', () => {
+  const short = 'https://maps.app.goo.gl/AbCdEf123'
+
+  it('有連結：點地址打開那一家；沒有：用地址搜尋', () => {
+    expect(collect(buildCardFlex({ ...card, mapUrl: short }, URL_), 'uri')).toContain(short)
+    expect(collect(buildCardFlex(card, URL_), 'uri')).toContain(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('台北市信義區')}`)
+  })
+
+  it('地圖 App 分享的「店名＋連結」整段貼上也可以', () => {
+    expect(pickMapsLink(`鼎泰豐 信義店\n${short}`)).toBe(short)
+    expect(pickMapsLink('http://maps.google.com/?cid=1')).toBe('https://maps.google.com/?cid=1')
+    expect(pickMapsLink('  ')).toBe('')
+  })
+
+  it('只收 Google 地圖的連結', () => {
+    const err = (mapUrl: string) => validateCard(normalizeCard({ ...card, mapUrl })).mapUrl
+    for (const ok of ['', short, 'https://www.google.com.tw/maps/place/x', 'https://goo.gl/maps/x']) expect(err(ok)).toBeUndefined()
+    for (const bad of ['https://example.com/maps', 'https://google.com.evil.example/x', '台北市', 'javascript:alert(1)']) expect(err(bad)).toBeTruthy()
+    // 不合格的連結就算混進資料裡，也不會放進名片
+    expect(mapsUrl({ address: 'a', mapUrl: 'https://example.com' })).toContain('query=a')
+  })
+
+  it('分得出是不是「幫我找」產生的連結', () => {
+    expect(isFoundLink('https://www.google.com/maps/search/?api=1&query=a&query_place_id=ChIJ')).toBe(true)
+    expect(isFoundLink(short)).toBe(false)
+  })
 })

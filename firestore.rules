@@ -65,7 +65,7 @@ service cloud.firestore {
     function validCard(data) {
       return data.keys().hasOnly([
           'ownerUid', 'name', 'title', 'company', 'bio',
-          'phone', 'email', 'website', 'address',
+          'phone', 'email', 'website', 'address', 'mapUrl',
           'avatarUrl', 'logoUrl', 'themeColor', 'template',
           'buttons', 'createdAt', 'updatedAt'
         ])
@@ -77,6 +77,7 @@ service cloud.firestore {
         && optStr(data, 'email', 120)
         && optStr(data, 'address', 120)
         && optHttps(data, 'website')
+        && optHttps(data, 'mapUrl')
         && optImage(data, 'avatarUrl')
         && optImage(data, 'logoUrl')
         && (!('themeColor' in data) || (data.themeColor is string && data.themeColor.matches('^#[0-9A-Fa-f]{6}$')))

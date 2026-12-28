@@ -6,6 +6,7 @@
 //   unlinkLine      解除 LINE
 //   syncProviders   重新整理已綁定的登入方式（Google 綁定／解除後呼叫）
 //   deleteMyData    刪除我的名片與所有資料
+//   findPlace       用公司名稱＋地址找出 Google 地圖上的店家
 // ─────────────────────────────────────────────────────────────
 import { initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
@@ -16,6 +17,7 @@ import { defineString } from 'firebase-functions/params'
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https'
 import { AccountError, deleteUserData, linkLine as linkLineCore, resolveLineUser, syncProviders as syncCore, unlinkLine as unlinkCore } from './core.js'
 import { LineVerifyError, verifyLineIdToken } from './line.js'
+import { findPlace as findPlaceCore } from './maps.js'
 
 initializeApp()
 setGlobalOptions({ region: 'asia-east1', maxInstances: 10 })
@@ -93,6 +95,19 @@ export const deleteMyData = onCall(async (req) => {
       throw new HttpsError('failed-precondition', '請輸入「刪除」確認。')
     }
     return await deleteUserData(db(), getAuth(), getStorage().bucket(), uid)
+  } catch (e) {
+    throw toHttpsError(e)
+  }
+})
+
+export const findPlace = onCall(async (req) => {
+  try {
+    const uid = requireUid(req)
+    const text = (name: string, max: number) => {
+      const v = (req.data as Record<string, unknown> | undefined)?.[name]
+      return typeof v === 'string' ? v.trim().slice(0, max) : ''
+    }
+    return await findPlaceCore(db(), uid, text('company', 60), text('address', 120))
   } catch (e) {
     throw toHttpsError(e)
   }

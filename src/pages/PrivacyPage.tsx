@@ -26,7 +26,7 @@ export default function PrivacyPage() {
         </thead>
         <tbody>
           <tr><td>登入資料</td><td>Google：名稱、Email、大頭貼；LINE：名稱、大頭貼、LINE 使用者識別碼</td><td>你選擇登入時由 Google／LINE 提供</td></tr>
-          <tr><td>名片內容</td><td>姓名、職稱、公司、介紹、電話、Email、網站、地址、大頭照、Logo、主題色、自訂按鈕</td><td>你自行填寫與上傳</td></tr>
+          <tr><td>名片內容</td><td>姓名、職稱、公司、介紹、電話、Email、網站、地址、地圖連結、大頭照、Logo、主題色、自訂按鈕</td><td>你自行填寫與上傳</td></tr>
           <tr><td>技術資料</td><td>瀏覽器類型、登入時間等系統紀錄</td><td>Firebase 自動記錄</td></tr>
         </tbody>
       </table>
@@ -38,6 +38,7 @@ export default function PrivacyPage() {
         <li>產生並顯示你的電子名片，讓你轉傳給其他人。</li>
         <li>維護服務安全、排除錯誤。</li>
       </ul>
+      <p>你按「幫我找」時，公司名稱和地址會送給 <b>Google 地圖</b>查詢店家位置；沒按就不會送出。</p>
       <p>我們不會將你的資料出售、出租，或用於廣告行銷。</p>
 
       <h2>三、哪些資料是公開的</h2>

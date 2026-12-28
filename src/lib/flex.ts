@@ -7,6 +7,7 @@
 // ─────────────────────────────────────────────────────────────
 import type { CardContent } from '../types/card'
 import { readableTextColor } from './color'
+import { mapsUrl } from './maps'
 
 // ── 精簡版的 Flex 型別（只列出用得到的） ─────────────────
 type Action = { type: 'uri'; label: string; uri: string }
@@ -143,7 +144,7 @@ export function buildCardFlex(card: CardContent, cardUrl: string): FlexMessage {
   if (card.email) rows.push(contactRow('MAIL', card.email, p)) // LINE 不支援 mailto，只顯示文字
   if (card.website) rows.push(contactRow('WEB', card.website.replace(/^https?:\/\//, '').replace(/\/$/, ''), p, safeUri(card.website) ?? undefined))
   if (card.address) {
-    rows.push(contactRow('ADDR', card.address, p, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(card.address)}`))
+    rows.push(contactRow('ADDR', card.address, p, mapsUrl(card)))
   }
   if (rows.length) {
     body.push({ type: 'separator', margin: 'lg', color: p.sep })

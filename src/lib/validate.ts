@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────────────
 import type { CardButton, CardContent } from '../types/card'
 import { MAX_BUTTONS } from '../types/card'
+import { isMapsLink, pickMapsLink } from './maps'
 
 export const LIMITS = {
   name: 40,
@@ -51,6 +52,7 @@ export function normalizeCard(c: CardContent): CardContent {
     email: c.email.trim(),
     website: c.website.trim() ? normalizeUrl(c.website).replace(/^http:\/\//i, 'https://') : '',
     address: c.address.trim(),
+    mapUrl: pickMapsLink(c.mapUrl),
     themeColor: c.themeColor.toUpperCase(),
     buttons,
   }
@@ -71,6 +73,8 @@ export function validateCard(c: CardContent): CardErrors {
   if (c.email.length > LIMITS.email) e.email = tooLong('Email', LIMITS.email)
   else if (c.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email)) e.email = 'Email 格式不正確'
   if (c.address.length > LIMITS.address) e.address = tooLong('地址', LIMITS.address)
+  if (c.mapUrl && !isMapsLink(c.mapUrl)) e.mapUrl = '這不是 Google 地圖的連結'
+  else if (c.mapUrl.length > LIMITS.url) e.mapUrl = '連結太長了，請用 Google 地圖「分享」裡的短連結'
   if (c.website && !/^https:\/\/[^\s]+\.[^\s]+/.test(c.website)) e.website = '網站網址格式不正確'
   if (!isAllowedImageUrl(c.avatarUrl)) e.avatarUrl = '大頭照網址必須是 https'
   if (!isAllowedImageUrl(c.logoUrl)) e.logoUrl = 'Logo 網址必須是 https'

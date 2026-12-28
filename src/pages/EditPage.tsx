@@ -8,12 +8,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import CardPreview from '../components/CardPreview'
 import ImageField from '../components/ImageField'
+import MapField from '../components/MapField'
 import LoginPanel from '../components/LoginPanel'
 import { useAuth } from '../lib/auth'
 import { getMyCard, saveCard } from '../lib/cards'
 import { clearDraft, loadDraft, saveDraft } from '../lib/draft'
 import { toChineseError } from '../lib/errors'
 import { cleanupUnusedImages } from '../lib/image'
+import { isFoundLink } from '../lib/maps'
 import { LIMITS, normalizeCard, validateCard, type CardErrors } from '../lib/validate'
 import { EMPTY_CARD, MAX_BUTTONS, TEMPLATE_LABELS, type CardContent, type CardTemplate } from '../types/card'
 
@@ -105,6 +107,18 @@ function Editor({ user }: { user: User }) {
     if (status.kind === 'ok') setStatus({ kind: 'idle' })
   }
 
+  /** 地址改了，之前幫忙找到的地點就不準了 */
+  function setAddress(v: string) {
+    set('address', v)
+    if (isFoundLink(content.mapUrl)) set('mapUrl', '')
+  }
+
+  /** 找的時候地址又被改掉，就不要用舊地址的結果 */
+  function setFoundMap(address: string, mapUrl: string) {
+    setContent((c) => (c.address.trim() === address ? { ...c, mapUrl } : c))
+    setErrors((e) => ({ ...e, mapUrl: undefined }))
+  }
+
   function setButton(i: number, field: 'label' | 'url', value: string) {
     setContent((c) => ({ ...c, buttons: c.buttons.map((b, j) => (j === i ? { ...b, [field]: value } : b)) }))
     setErrors((e) => ({ ...e, [`button${i}`]: undefined }))
@@ -186,7 +200,8 @@ function Editor({ user }: { user: User }) {
           <TextField label="電話" type="tel" value={content.phone} max={LIMITS.phone} error={errors.phone} onChange={(v) => set('phone', v)} autoComplete="tel" placeholder="0912-345-678" />
           <TextField label="Email" type="email" value={content.email} max={LIMITS.email} error={errors.email} onChange={(v) => set('email', v)} autoComplete="email" />
           <TextField label="網站" type="url" value={content.website} max={LIMITS.url} error={errors.website} onChange={(v) => set('website', v)} placeholder="example.com" autoComplete="url" />
-          <TextField label="地址" value={content.address} max={LIMITS.address} error={errors.address} onChange={(v) => set('address', v)} autoComplete="street-address" />
+          <TextField label="地址" value={content.address} max={LIMITS.address} error={errors.address} onChange={setAddress} autoComplete="street-address" />
+          <MapField card={content} error={errors.mapUrl} onChange={(v) => set('mapUrl', v)} onFound={setFoundMap} />
         </fieldset>
 
         <fieldset className="panel">
